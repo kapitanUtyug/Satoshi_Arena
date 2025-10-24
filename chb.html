@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>satoshi_arena — demo</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#0ea5a4;--muted:#94a3b8;--glass:rgba(255,255,255,0.03)}
+    *{box-sizing:border-box}
+    body{font-family:Inter, Roboto, Arial; margin:0; background:linear-gradient(180deg,#071028 0%, #071633 100%); color:#e6eef8; min-height:100vh}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px}
+    header h1{font-size:20px;letter-spacing:0.6px}
+    .container{max-width:1100px;margin:18px auto;padding:18px}
+    .grid{display:grid;grid-template-columns:380px 1fr;gap:18px}
+
+    /* Form card */
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    label{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px}
+    input[type=text],select,input[type=number],textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    button{background:var(--accent);border:none;padding:10px 12px;border-radius:10px;color:#052426;font-weight:600;cursor:pointer}
+
+    /* List */
+    .list{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+    .t-item{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:transform .12s}
+    .t-item:hover{transform:translateY(-3px)}
+    .meta{font-size:13px;color:var(--muted)}
+
+    /* Board modal */
+    .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.6);z-index:40}
+    .modal{background:linear-gradient(180deg,#071129,#041325);padding:18px;border-radius:12px;min-width:320px;max-width:960px;width:95%;box-shadow:0 20px 50px rgba(2,6,23,0.6)}
+    .modal .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+
+    /* Chessboard styles */
+    .board{display:grid;gap:2px;background:var(--glass);padding:8px;border-radius:8px}
+    .chess{grid-template-columns:repeat(8,44px);grid-auto-rows:44px}
+    .chess .cell{display:flex;align-items:center;justify-content:center;font-size:20px}
+    .white{background:#f0d9b5;color:#151515}
+    .black{background:#b58863;color:#151515}
+
+    /* Go board styles */
+    .go{grid-template-columns:repeat(19,26px);grid-auto-rows:26px;padding:10px}
+    .go .cell{width:26px;height:26px;border:1px solid rgba(0,0,0,0.14);display:flex;align-items:center;justify-content:center}
+    .stone{width:20px;height:20px;border-radius:50%}
+    .stone.black{background:#111}
+    .stone.white{background:#fff;border:1px solid #ccc}
+
+    /* Responsive */
+    @media (max-width:880px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Satoshi_Arena</h1>
+    <div style="font-size:13px;color:var(--muted)">Создайте турнир с призом в крипте</div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <aside class="card">
+        <h3>Создать турнир</h3>
+        <p class="meta"></p>
+
+        <label>Название</label>
+        <input id="t-name" type="text" placeholder="Вечерние шахматы">
+
+        <label>Тип турнира</label>
+        <select id="t-type">
+          <option value="chess">Шахматы</option>
+          <option value="go">Го</option>
+          <option value="esport">Киберспорт</option>
+        </select>
+
+        <label>Призовая валюта</label>
+        <select id="t-coin">
+          <option value="sol">Solana (SOL)</option>
+          <option value="btc">Bitcoin (BTC)</option>
+          <option value="xmr">Monero (XMR)</option>
+          <option value="eth">Ether (ETH)</option>
+        </select>
+
+        <label>Сумма</label>
+        <input id="t-amount" type="number" min="0" step="0.0001" placeholder="0.5">
+
+        <label>Описание (необязательно)</label>
+        <textarea id="t-desc" rows="3" placeholder="Короткое описание"></textarea>
+
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button id="create">Создать турнир</button>
+          <button id="reset" style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)">Сброс</button>
+        </div>
+      </aside>
+
+      <section>
+        <div class="card">
+          <h3>Турниры</h3>
+          <div id="list" class="list">
+            <!-- tournaments will appear here -->
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+        <div class="card">
+          <h3>Инструкция</h3>
+          <p class="meta">Создайте турнир, выбрав тип (шахматы/го/киберспорт) и валюту. Клик по турниру открывает доску (для шахмат/го) или заглушку для киберспорта.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal / overlay -->
+  <div id="overlay" class="overlay">
+    <div class="modal">
+      <div class="top">
+        <div>
+          <strong id="modal-title">Турнир</strong>
+          <div id="modal-sub" class="meta"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="close">Закрыть</button>
+        </div>
+      </div>
+
+      <div id="modal-body">
+        <!-- board will render here -->
+        <div id="board-wrap" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
+          <div id="board" class="board"></div>
+          <div style="min-width:160px;flex:1">
+            <h4>Инфо турнира</h4>
+            <div id="info" class="meta"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Simple demo logic — everything stored in memory
+    const createBtn = document.getElementById('create');
+    const list = document.getElementById('list');
+    const overlay = document.getElementById('overlay');
+    const modalTitle = document.getElementById('modal-title');
+    const modalSub = document.getElementById('modal-sub');
+    const boardWrap = document.getElementById('board');
+    const info = document.getElementById('info');
+    const closeBtn = document.getElementById('close');
+
+    let tournaments = [];
+
+    function coinLabel(key){
+      return {sol:'SOL',btc:'BTC',xmr:'XMR',eth:'ETH'}[key]||key;
+    }
+
+    function renderList(){
+      list.innerHTML='';
+      tournaments.forEach((t,idx)=>{
+        const el = document.createElement('div');
+        el.className='t-item';
+        el.innerHTML = `<div>
+            <div style="font-weight:600">${t.name}</div>
+            <div class='meta'>${t.type.toUpperCase()} · ${t.amount} ${coinLabel(t.coin)}</div>
+          </div>
+          <div style='font-size:12px;color:var(--muted)'>🔗</div>`;
+        el.addEventListener('click',()=>openTournament(idx));
+        list.appendChild(el);
+      });
+      if(tournaments.length===0){
+        list.innerHTML='<div class="meta">Список пуст — создайте первый турнир.</div>'
+      }
+    }
+
+    function openTournament(idx){
+      const t = tournaments[idx];
+      modalTitle.textContent = t.name;
+      modalSub.textContent = `${t.type.toUpperCase()} · ${t.amount} ${coinLabel(t.coin)}`;
+      info.innerHTML = `<p class='meta'>${t.desc||'—'}</p>`;
+      // Render appropriate board
+      boardWrap.innerHTML='';
+      if(t.type==='chess') renderChess(boardWrap);
+      else if(t.type==='go') renderGo(boardWrap);
+      else renderEsport(boardWrap);
+      overlay.style.display='flex';
+    }
+
+    function renderChess(container){
+      const board = document.createElement('div');
+      board.className='board chess';
+      // initial simple setup using unicode pieces (white uppercase)
+      const pieces = [
+        'r','n','b','q','k','b','n','r',
+        'p','p','p','p','p','p','p','p',
+        '','','','','','','','',
+        '','','','','','','','',
+        '','','','','','','','',
+        '','','','','','','','',
+        'P','P','P','P','P','P','P','P',
+        'R','N','B','Q','K','B','N','R'
+      ];
+      const unicode = {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+      for(let r=0;r<8;r++){
+        for(let c=0;c<8;c++){
+          const idx = r*8+c;
+          const cell = document.createElement('div');
+          cell.className='cell '+(((r+c)%2===0)?'white':'black');
+          const p = pieces[idx];
+          cell.textContent = p ? (unicode[p] || p) : '';
+          board.appendChild(cell);
+        }
+      }
+      container.appendChild(board);
+    }
+
+    function renderGo(container){
+      const board = document.createElement('div');
+      board.className='board go';
+      // 19x19 empty grid with star points
+      const n=19;
+      for(let r=0;r<n;r++){
+        for(let c=0;c<n;c++){
+          const cell = document.createElement('div');
+          cell.className='cell';
+          // place a few demo stones for effect
+          if((r===3&&c===3)||(r===10&&c===10)||(r===7&&c===12)){
+            const s = document.createElement('div');
+            s.className='stone black';
+            cell.appendChild(s);
+          } else if((r===3&&c===4)||(r===11&&c===11)){
+            const s = document.createElement('div');
+            s.className='stone white';
+            cell.appendChild(s);
+          }
+          board.appendChild(cell);
+        }
+      }
+      container.appendChild(board);
+    }
+
+    function renderEsport(container){
+      const box = document.createElement('div');
+      box.style.padding='20px';
+      box.innerHTML = '<div style="font-weight:600">Киберспорт</div><div class="meta">Мини-демо: здесь можно было бы встроить стрим, карту матча или таблицу результатов.</div>';
+      container.appendChild(box);
+    }
+
+    createBtn.addEventListener('click',()=>{
+      const name = document.getElementById('t-name').value.trim() || 'Без названия';
+      const type = document.getElementById('t-type').value;
+      const coin = document.getElementById('t-coin').value;
+      const amount = document.getElementById('t-amount').value || '0';
+      const desc = document.getElementById('t-desc').value.trim();
+      const t = {name,type,coin,amount,desc,created:Date.now()};
+      tournaments.unshift(t);
+      renderList();
+      // simple feedback
+      createBtn.textContent='Создано!';
+      setTimeout(()=>createBtn.textContent='Создать турнир',700);
+    });
+
+    document.getElementById('reset').addEventListener('click',()=>{
+      document.getElementById('t-name').value='';
+      document.getElementById('t-amount').value='';
+      document.getElementById('t-desc').value='';
+      document.getElementById('t-type').value='chess';
+      document.getElementById('t-coin').value='sol';
+    });
+
+    closeBtn.addEventListener('click',()=>{overlay.style.display='none'});
+
+    // initial sample tournaments
+    tournaments.push({name:'Шахматы',type:'chess',coin:'btc',amount:'0.01',desc:'Дружеское состязание в 10 минут'});
+    tournaments.push({name:'Го',type:'go',coin:'xmr',amount:'0.5',desc:'19x19 демо'});
+    renderList();
+  </script>
+</body>
+</html>
