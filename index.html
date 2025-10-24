@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Satoshi_Arena — demo</title>
+
+  <!-- Связь с CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Satoshi_Arena</h1>
+    <div style="font-size:13px;color:var(--muted)">Создайте турнир с призом в крипте</div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <aside class="card">
+        <h3>Создать турнир</h3>
+
+        <label>Название</label>
+        <input id="t-name" type="text" placeholder="Вечерние шахматы">
+
+        <label>Тип турнира</label>
+        <select id="t-type">
+          <option value="chess">Шахматы</option>
+          <option value="go">Го</option>
+          <option value="esport">Киберспорт</option>
+        </select>
+
+        <label>Призовая валюта</label>
+        <select id="t-coin">
+          <option value="sol">Solana (SOL)</option>
+          <option value="btc">Bitcoin (BTC)</option>
+          <option value="xmr">Monero (XMR)</option>
+          <option value="eth">Ether (ETH)</option>
+        </select>
+
+        <label>Сумма</label>
+        <input id="t-amount" type="number" min="0" step="0.0001" placeholder="0.5">
+
+        <label>Описание (необязательно)</label>
+        <textarea id="t-desc" rows="3" placeholder="Короткое описание"></textarea>
+
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button id="create">Создать турнир</button>
+          <button id="reset" class="secondary">Сброс</button>
+        </div>
+      </aside>
+
+      <section>
+        <div class="card">
+          <h3>Турниры</h3>
+          <div id="list" class="list"></div>
+        </div>
+
+        <div style="height:12px"></div>
+        <div class="card">
+          <h3>Инструкция</h3>
+          <p class="meta">Создайте турнир, выбрав тип (шахматы/го/киберспорт) и валюту. Клик по турниру откроет доску (для шахмат/го) или заглушку для киберспорта.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Модальное окно -->
+  <div id="overlay" class="overlay">
+    <div class="modal">
+      <div class="top">
+        <div>
+          <strong id="modal-title">Турнир</strong>
+          <div id="modal-sub" class="meta"></div>
+        </div>
+        <button id="close">Закрыть</button>
+      </div>
+
+      <div id="modal-body">
+        <div id="board-wrap" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
+          <div id="board" class="board"></div>
+          <div style="min-width:160px;flex:1">
+            <h4>Инфо турнира</h4>
+            <div id="info" class="meta"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Связь с JS -->
+  <script src="script.js"></script>
+</body>
+</html>
